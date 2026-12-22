@@ -1,0 +1,25 @@
+services:
+  christmas:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "9011:80"
+    volumes:
+      - type: bind
+        source: ./李诗妍-圣诞快乐.html
+        target: /srv/card/index.html
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./nginx.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

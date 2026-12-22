@@ -148,7 +148,7 @@
     }
   }
   const slots=[
-    [.254,0],[.526,-.85],[.526,.85],[.80,-1.05],[.80,1.05],[.80,0]
+    [.245,-.24],[.485,-.8],[.418,.85],[.739,-.93],[.79,.94],[.822,-.06]
   ];
   const anchors=slots.concat(slots.map(([t,a])=>[t,a+Math.PI])).map(([t,a])=>{
     const r=radius(t)+.033;
@@ -169,16 +169,17 @@
       const facing=cos(o.a+yaw);
       if(facing<.03) { el.hidden=true; continue; }
       project(o,s,C,S,cp,sp);
-      const side=clamp(s*.153*o.k*(.78+.22*facing),44,166);
+      const side=clamp(s*.086*o.k*(.78+.22*facing),30,104);
+      const target=Math.max(48,side);
       const {x2:x,y2:y}=o;
-      // Near the silhouette two successive frames can project onto each other.
-      if(x<0 || x>width || y<0 || y>height || placed.some(p=>Math.abs(p.x-x)<(p.side+side)*.409 && Math.abs(p.y-y)<(p.side+side)*.409)) {
+      // Keep a finger-sized hit area even when a bauble is small or turns away.
+      if(x<0 || x>width || y<0 || y>height || placed.some(p=>Math.hypot(p.x-x,p.y-y)<(p.target+target)*.5)) {
         el.hidden=true; continue;
       }
-      placed.push({x,y,side});
+      placed.push({x,y,target});
       el.hidden=false;
       el.style.setProperty('--side',side+'px');
-      el.style.transform=`translate3d(${x-side/2}px,${y-side/2}px,0) rotate(${sin(o.a+yaw)*10-3}deg)`;
+      el.style.transform=`translate3d(${x-target/2}px,${y-target/2}px,0) rotate(${sin(o.a+yaw)*7}deg)`;
       el.style.opacity=clamp(facing*3,.36,1);
     }
   }

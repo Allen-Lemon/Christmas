@@ -68,15 +68,20 @@
     <p id="local">照片仅保存在此浏览器，可添加 6 张</p>
     <div id="notice" role="status" aria-live="polite"></div>
   </main>
-  <dialog id="viewer" aria-label="圣诞相册">
+  <dialog id="viewer" aria-labelledby="album-title">
     <div class="viewer-top">
-      <button id="remove" hidden>移除照片</button>
+      <h2 id="album-title"><svg aria-hidden="true"><use href="#snowflake"/></svg>诗妍的圣诞相册</h2>
+      <button id="remove" class="circle" aria-label="移除照片" title="移除照片" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg></button>
       <button class="close circle" aria-label="关闭相册" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
     </div>
-    <img id="large" alt="" draggable="false">
+    <div id="photo-frame">
+      <div class="photo-window"><img id="large" alt="" draggable="false"></div>
+      <span class="gleam" aria-hidden="true"></span><span class="gleam" aria-hidden="true"></span>
+      <div class="frame-caption"><span lang="en">Merry Christmas</span><span role="status" id="count"></span></div>
+    </div>
     <div class="viewer-nav">
       <button class="prev circle" aria-label="上一张照片"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
-      <span role="status" id="count"></span>
+      <div id="film" role="group" aria-label="照片缩略图"></div>
       <button class="next circle" aria-label="下一张照片"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
     </div>
   </dialog>

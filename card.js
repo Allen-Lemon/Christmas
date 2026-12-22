@@ -11,6 +11,11 @@
     ['flight', '李诗妍张开双臂，裙摆随舞步展开']
   ].map(([file, alt]) => ({ src: photoURL(file), alt }));
   const viewer = $('viewer');
+  const frame = $('photo-frame');
+  const large = $('large');
+  const film = $('film');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const canAnimate = () => !reduced.matches && $('motion').querySelector('use').getAttribute('href') === '#pause' && typeof frame.animate === 'function';
   const limit = 6;
   let photos = originals, added = [], index = 0, toast, persistent = true;
   function message(text) {
@@ -35,29 +40,100 @@
       img.alt = '';
       img.draggable = false;
       img.src = photo.src;
-      button.append(img);
-      button.onclick = () => show(n);
+      const ball = document.createElement('span');
+      ball.className = 'bauble';
+      ball.append(img);
+      button.append(ball);
+      button.onclick = () => show(n, ball);
       layer.append(button);
     }
+    film.replaceChildren();
+    photos.forEach((photo, n) => {
+      const thumb = document.createElement('button');
+      thumb.setAttribute('aria-label', `查看第 ${n+1} 张照片`);
+      const img = new Image();
+      img.src = photo.src;
+      img.alt = '';
+      thumb.append(img);
+      thumb.onclick = () => update(n - index);
+      film.append(thumb);
+    });
     $('prints').querySelectorAll('img').forEach((el,i) => el.src = photos[[1,0,2][i]].src);
     const space = limit - added.length;
     $('local').textContent = (persistent ? '照片仅保存在此浏览器' : '当前仅能临时展示，刷新后不保留') + (space ? `，还可添加 ${space} 张` : '，已添加 6 张');
     $('add').querySelector('span').textContent = space ? '添加照片' : '管理照片';
     document.dispatchEvent(new Event('card-photos'));
   }
+  function focusThumb(smooth) {
+    const current = film.children[index];
+    for (const thumb of film.children) thumb.setAttribute('aria-current', String(thumb === current));
+    const offset = current.getBoundingClientRect().left - film.getBoundingClientRect().left;
+    film.scrollTo({ left: film.scrollLeft + offset - (film.clientWidth - current.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'instant' });
+  }
+  function setRatio(img) {
+    frame.style.setProperty('--ratio', img.naturalWidth ? img.naturalWidth / img.naturalHeight : 1);
+  }
+  large.onload = () => setRatio(large);
   function update(step) {
     index = (index + step + photos.length) % photos.length;
     const photo = photos[index];
-    $('large').src = photo.src;
-    $('large').alt = photo.alt;
+    setRatio(film.children[index].firstChild);
+    large.src = photo.src;
+    large.alt = photo.alt;
     $('remove').hidden = !photo.blob;
     $('count').textContent = `${index + 1} / ${photos.length}`;
+    if (!viewer.open) return;
+    focusThumb(canAnimate());
+    if (step && canAnimate()) {
+      large.getAnimations().forEach(a => a.cancel());
+      large.animate([{ transform: `translateX(${Math.sign(step)*6}%)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 215, easing: 'ease-out' });
+    }
   }
-  function show(n) {
+  function sparkle() {
+    // The burst stays around the edge of the frame, never across a face.
+    for (let i = 0; i < 20; i++) {
+      const spark = document.createElement('i');
+      spark.className = 'spark';
+      spark.setAttribute('aria-hidden', 'true');
+      const a = (i + .2) * Math.PI / 10;
+      const x = Math.cos(a), y = Math.sin(a), r = 49 / Math.max(Math.abs(x), Math.abs(y));
+      spark.style.left = `${50 + x*r}%`;
+      spark.style.top = `${50 + y*r}%`;
+      spark.style.background = ['#94faff','#fbc6ff','#ffebbc'][i % 3];
+      frame.append(spark);
+      const distance = 25 + (i % 4) * 11;
+      const effect = spark.animate([
+        { transform: 'scale(.2)', opacity: 0 },
+        { transform: `translate(${distance*x*.25}px,${distance*y*.25}px) rotate(12deg) scale(${i%2 ? 1 : 1.5})`, opacity: 1, offset: .38 },
+        { transform: `translate(${distance*x}px,${distance*y}px) rotate(60deg) scale(.2)`, opacity: 0 }
+      ], { duration: 520 + (i % 3) * 80, delay: 230 + (i % 5) * 27, easing: 'ease-out' });
+      effect.onfinish = effect.oncancel = () => spark.remove();
+    }
+  }
+  function show(n, origin) {
+    const source = origin?.getBoundingClientRect();
     index = n;
     update(0);
     open(viewer);
+    focusThumb(false);
+    if (!canAnimate()) return;
+    const rect = frame.getBoundingClientRect();
+    const dx = source ? source.left + source.width/2 - rect.left - rect.width/2 : 0;
+    const dy = source ? source.top + source.height/2 - rect.top - rect.height/2 : 14;
+    const scale = source ? source.width/rect.width : .9;
+    frame.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(${scale})`, opacity: .55 },
+      { transform: 'none', opacity: 1 }
+    ], { duration: source ? 450 : 270, easing: 'cubic-bezier(.16,.82,.23,1)' });
+    for (const bar of viewer.querySelectorAll('.viewer-top,.viewer-nav')) {
+      bar.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 130, duration: 200, fill: 'backwards' });
+    }
+    sparkle();
   }
+  viewer.addEventListener('close', () => {
+    viewer.getAnimations?.({ subtree: true }).forEach(a => a.cancel());
+    frame.querySelectorAll('.spark').forEach(el => el.remove());
+  });
   viewer.querySelector('.prev').onclick = () => update(-1);
   viewer.querySelector('.next').onclick = () => update(1);
   for (const dialog of document.querySelectorAll('dialog')) {
